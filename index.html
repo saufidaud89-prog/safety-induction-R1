@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Safety Induction</title>
+
+    <!-- PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            margin: 30px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        #quiz {
+            display: none;
+            text-align: left;
+        }
+
+        video {
+            width: 100%;
+            max-width: 700px;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Safety Induction Training / Latihan Induksi Keselamatan</h1>
+
+<!-- LANGUAGE -->
+<div id="languageSection">
+    <h2>Select Language / Pilih Bahasa</h2>
+    <button onclick="setLanguage('en')">English</button>
+    <button onclick="setLanguage('bm')">Bahasa Malaysia</button>
+</div>
+
+<!-- REGISTRATION -->
+<div id="registration" style="display:none;">
+    <h2>Worker Registration / Pendaftaran</h2>
+
+    <input type="text" id="name" placeholder="Full Name / Nama"><br><br>
+    <input type="text" id="ic" placeholder="IC / Passport"><br><br>
+    <input type="text" id="company" placeholder="Company / Syarikat"><br><br>
+
+    <button onclick="startTraining()">Start / Mula</button>
+</div>
+
+<!-- VIDEO -->
+<div id="videoSection" style="display:none;">
+    <h2>Video</h2>
+
+    <video id="video" controls>
+        <source id="videoSource" src="" type="video/mp4">
+    </video>
+
+    <p>⚠ Must watch full video / Mesti habiskan video</p>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz">
+<h2>Quiz / Kuiz</h2>
+
+<form>
+
+<p>1. Policy applies to all workers?<br>Polisi terpakai kepada semua?</p>
+<input type="radio" name="q1" value="yes"> Yes / Ya
+<input type="radio" name="q1" value="no"> No / Tidak
+
+<p>2. Company complies with WSH laws?<br>Patuh undang-undang?</p>
+<input type="radio" name="q2" value="yes"> Yes / Ya
+<input type="radio" name="q2" value="no"> No / Tidak
+
+<p>3. Hazards must be reported?<br>Bahaya perlu dilapor?</p>
+<input type="radio" name="q3" value="yes"> Yes / Ya
+<input type="radio" name="q3" value="no"> No / Tidak
+
+<p>4. Incidents must be reported immediately?<br>Lapor segera?</p>
+<input type="radio" name="q4" value="yes"> Yes / Ya
+<input type="radio" name="q4" value="no"> No / Tidak
+
+<p>5. Follow safe work procedures?<br>Ikut prosedur selamat?</p>
+<input type="radio" name="q5" value="yes"> Yes / Ya
+<input type="radio" name="q5" value="no"> No / Tidak
+
+<p>6. Training provided?<br>Latihan disediakan?</p>
+<input type="radio" name="q6" value="yes"> Yes / Ya
+<input type="radio" name="q6" value="no"> No / Tidak
+
+<p>7. Safety awareness promoted?<br>Kesedaran dipromosi?</p>
+<input type="radio" name="q7" value="yes"> Yes / Ya
+<input type="radio" name="q7" value="no"> No / Tidak
+
+<p>8. Contractors must comply?<br>Kontraktor mesti patuh?</p>
+<input type="radio" name="q8" value="yes"> Yes / Ya
+<input type="radio" name="q8" value="no"> No / Tidak
+
+<p>9. Risks managed?<br>Risiko diurus?</p>
+<input type="radio" name="q9" value="yes"> Yes / Ya
+<input type="radio" name="q9" value="no"> No / Tidak
+
+<p>10. Non-compliance leads to action?<br>Tindakan disiplin?</p>
+<input type="radio" name="q10" value="yes"> Yes / Ya
+<input type="radio" name="q10" value="no"> No / Tidak
+
+<br><br>
+<button type="button" onclick="submitQuiz()">Submit</button>
+
+<p id="result"></p>
+
+</form>
+</div>
+
+</div>
+
+<script>
+
+let language = "";
+let worker = {};
+let videoCompleted = false;
+let certNo = "";
+
+// LANGUAGE
+function setLanguage(lang) {
+    language = lang;
+    document.getElementById("languageSection").style.display = "none";
+    document.getElementById("registration").style.display = "block";
+}
+
+// START
+function startTraining() {
+
+    worker.name = document.getElementById("name").value;
+    worker.ic = document.getElementById("ic").value;
+    worker.company = document.getElementById("company").value;
+
+    if (!worker.name || !worker.ic || !worker.company) {
+        alert("Complete all details");
+        return;
+    }
+
+    document.getElementById("registration").style.display = "none";
+    document.getElementById("videoSection").style.display = "block";
+
+    let src = (language === "bm") ? "bm.mp4" : "en.mp4";
+    document.getElementById("videoSource").src = src;
+    document.getElementById("video").load();
+
+    certNo = generateCertNumber(); // generate ONCE
+}
+
+// CERT NUMBER
+function generateCertNumber() {
+    let year = new Date().getFullYear();
+    let random = Math.floor(1000 + Math.random() * 9000);
+    return `GLT-SI-${year}-${random}`;
+}
+
+// EXPIRY
+function getExpiryDate() {
+    let d = new Date();
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toLocaleDateString();
+}
+
+// VIDEO CONTROL
+const video = document.getElementById("video");
+let maxTime = 0;
+
+video.addEventListener("timeupdate", function () {
+
+    if (video.currentTime > maxTime) {
+        maxTime = video.currentTime;
+    }
+
+    if (video.currentTime > maxTime + 1) {
+        video.currentTime = maxTime;
+    }
+});
+
+video.onended = function () {
+    videoCompleted = true;
+    document.getElementById("quiz").style.display = "block";
+};
+
+// QUIZ
+function submitQuiz() {
+
+    if (!videoCompleted) {
+        alert("Complete video first");
+        return;
+    }
+
+    let total = 10;
+    let correct = 0;
+
+    for (let i = 1; i <= total; i++) {
+        let ans = document.querySelector(`input[name="q${i}"]:checked`);
+        if (!ans) {
+            alert("Answer all questions");
+            return;
+        }
+        if (ans.value === "yes") correct++;
+    }
+
+    if (correct === total) {
+        saveRecord("PASSED");
+    } else {
+        saveRecord("FAILED");
+        alert("Must answer ALL correctly");
+    }
+}
+
+// SAVE RECORD
+function saveRecord(result) {
+
+    fetch("YOUR_GOOGLE_SCRIPT_URL", {
+        method: "POST",
+        body: JSON.stringify({
+            name: worker.name,
+            ic: worker.ic,
+            company: worker.company,
+            language: language,
+            result: result,
+            certNo: certNo
+        })
+    })
+    .then(res => res.text())
+    .then(() => {
+        if (result === "PASSED") generateCertificate();
+    });
+}
+
+// CERTIFICATE
+function generateCertificate() {
+
+    const { jsPDF } = window.jspdf;
+
+    let today = new Date().toLocaleDateString();
+    let expiry = getExpiryDate();
+
+    let qrDiv = document.createElement("div");
+
+    new QRCode(qrDiv, {
+        text: `Cert:${certNo}\nName:${worker.name}\nIC:${worker.ic}`,
+        width: 100,
+        height: 100
+    });
+
+    setTimeout(() => {
+
+        let qr = qrDiv.querySelector("canvas").toDataURL("image/png");
+
+        const doc = new jsPDF();
+
+        doc.setFontSize(16);
+        doc.text("SAFETY INDUCTION CERTIFICATE", 105, 25, null, null, "center");
+
+        doc.setFontSize(12);
+        doc.text("Green Lagoon Technology Sdn Bhd", 105, 35, null, null, "center");
+
+        doc.line(20, 40, 190, 40);
+
+        doc.setFontSize(11);
+
+        doc.text(`Certificate No: ${certNo}`, 20, 55);
+
+        doc.text("This is to certify that:", 20, 70);
+
+        doc.setFont(undefined, "bold");
+        doc.text(worker.name, 20, 80);
+
+        doc.setFont(undefined, "normal");
+        doc.text(`IC: ${worker.ic}`, 20, 90);
+        doc.text(`Company: ${worker.company}`, 20, 100);
+
+        doc.text("has successfully completed Safety Induction Training.", 20, 115);
+
+        doc.text(`Date: ${today}`, 20, 130);
+        doc.text(`Valid Until: ${expiry}`, 20, 140);
+
+        doc.text("__________________________", 130, 170);
+        doc.text("Authorized Signatory", 130, 180);
+
+        doc.addImage(qr, "PNG", 150, 50, 40, 40);
+
+        doc.save(`Cert_${worker.name}.pdf`);
+
+        document.getElementById("result").innerHTML =
+            "✅ PASSED – Certificate Generated";
+
+    }, 500);
+}
+
+</script>
+
+</body>
+</html>
